@@ -1,0 +1,21 @@
+# Build artifacts
+firmware/build/
+*.elf
+*.bin
+*.hex
+*.map
+*.lst
+*.o
+*.d
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# OS / Editor files
+desktop.ini
+Thumbs.db
+.DS_Store
+*.swp
+*~

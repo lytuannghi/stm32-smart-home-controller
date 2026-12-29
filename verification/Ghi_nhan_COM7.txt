@@ -1,0 +1,10 @@
+﻿Asteroid Smart Home — Ghi nhận từ /api/status trên máy tính
+Trích lại dữ liệu đã đọc từ web_bridge. Đây là một mẫu trạng thái và hai sự kiện, không phải bản ghi liên tục.
+Cổng COM7, bt_connected=true, mock=false.
+17:34:30   MQ-2 phát hiện khí/khói
+17:34:48   Đã hết cảnh báo MQ-2
+17:57:20   t=27, h=47, dht_err=0, ldr=1778, ldr_err=0, mq2_ao=1697, alarm=0, mute=0
+           light=0, light_m=AUTO, fan=0, fan_m=AUTO, fan_reason=NORMAL, door=OPEN, door_m=AUTO, deg=90
+Khoảng cách hai mốc sự kiện là 18 giây. Chưa có chuỗi mẫu ADC tại thời điểm chuyển trạng thái.
+Trường deg thể hiện lệnh servo. Đối chiếu hành trình cơ khí bằng video.
+Ảnh Web_giai_doan_debug_truoc_ban_cuoi.png ghi nhận phiên bản cũ, không dùng làm căn cứ cho ngưỡng hiện tại.

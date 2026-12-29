@@ -1,0 +1,23 @@
+Host simulation only. Physical I/O and UART stubbed.
+main.c SHA256 eff6f3feefd788ba8a4ab5b2b4105d84db85d19d9805cd01ef71667d8819cd02
+01 PASS !fan_out()
+02 PASS fan_out()
+03 PASS fan_out()
+04 PASS !fan_out()
+05 PASS !light_out()
+06 PASS !light_out()
+07 PASS light_out()
+08 PASS light_out()
+09 PASS !light_out()
+10 PASS g_door_state==DOOR_OPENING
+11 PASS g_door_state==DOOR_OPEN && TIM4_CCR1==500
+12 PASS g_door_state==DOOR_CLOSED && TIM4_CCR1==1450
+13 PASS g_door_state==DOOR_OPEN
+14 PASS !g_alarm
+15 PASS g_alarm && fan_out()
+16 PASS g_door_state==DOOR_CLOSED
+17 PASS g_alarm && g_muted
+18 PASS g_alarm && !g_muted
+19 PASS g_alarm
+20 PASS !g_alarm && !fan_out()
+20 checks passed

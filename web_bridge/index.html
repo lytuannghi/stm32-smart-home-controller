@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Asteroid Smart Home Final</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --txt:#f8fafc; --mut:#94a3b8; --ok:#22c55e; --warn:#f59e0b; --red:#ef4444; --blue:#38bdf8; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:14px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+    .wrap { max-width:640px; margin:0 auto; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+    h1 { font-size:1.2rem; margin:0; }
+    .pill { font-size:0.82rem; padding:4px 10px; border-radius:999px; background:var(--card); border:1px solid var(--line); }
+    .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; background:var(--red); }
+    .dot.on { background:var(--ok); }
+    .alarm { display:none; padding:12px; border-radius:12px; margin-bottom:12px; background:#ef44442b; border:2px solid var(--red); justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    .alarm.show { display:flex; }
+    .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:12px; }
+    @media (max-width:460px) { .grid { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 13px; margin-bottom:10px; }
+    .grid .card { margin-bottom:0; }
+    .lbl { font-size:0.78rem; color:var(--mut); margin-bottom:3px; }
+    .val { font-size:1.35rem; font-weight:700; }
+    .sub { font-size:0.78rem; color:var(--mut); margin-top:3px; }
+    .tag { font-size:0.7rem; font-weight:700; padding:2px 6px; border-radius:5px; margin-left:6px; background:#0ea5e933; color:var(--blue); }
+    .tag.man { background:#f59e0b33; color:var(--warn); }
+    .tag.err { background:#ef444433; color:var(--red); }
+    .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    button { flex:1; min-width:96px; padding:10px; font-size:0.9rem; font-weight:600; border-radius:9px; border:1px solid var(--line); background:#334155; color:var(--txt); cursor:pointer; }
+    button:disabled { opacity:.5; cursor:default; }
+    #alerts { white-space:pre-line; }
+    button.primary { background:#0284c7; border-color:var(--blue); }
+    button.danger { background:#dc2626; border-color:var(--red); }
+    .foot { font-size:0.75rem; color:var(--mut); text-align:center; margin-top:10px; line-height:1.4; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Asteroid Smart Home</h1>
+      <div class="pill"><span id="dot" class="dot"></span><span id="conn">Đang kết nối...</span></div>
+    </header>
+
+    <div id="notice" class="sub" role="status"></div>
+    <div id="alarmBox" class="alarm">
+      <div>
+        <strong id="alarmMsg">MQ-2 phát hiện khí/khói</strong>
+        <div class="sub" id="alarmSub"></div>
+      </div>
+      <button disabled class="danger" onclick="cmd('MUTE')">Im còi 10s</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="lbl">DHT11 <span id="dhtErr" class="tag err" style="display:none">LỖI</span></div>
+        <div class="val" id="dht">--°C / --%</div>
+        <div class="sub" id="dhtRule">Chờ dữ liệu từ STM32</div>
+      </div>
+      <div class="card">
+        <div class="lbl">LDR (Ánh sáng) <span id="ldrErr" class="tag err" style="display:none">LỖI</span></div>
+        <div class="val" id="ldr">----</div>
+        <div class="sub">Tối tăng / Sáng giảm • Trễ 2s</div>
+      </div>
+      <div class="card">
+        <div class="lbl">MQ-2 (AO)</div>
+        <div class="val" id="mq2">--</div>
+        <div class="sub" id="mq2Raw">PA3: - • AO ADC: ---- / 4095 • báo động từ 3000</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div><strong>Đèn LED20</strong><span id="lightM" class="tag">--</span> <span id="lightS" class="sub"></span></div>
+      <div class="row">
+        <button disabled class="primary" onclick="cmd('LIGHT')">Đổi chế độ (AUTO → ON → OFF)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div><strong>Quạt (MODE)</strong><span id="fanM" class="tag">--</span> <span id="fanS" class="sub"></span></div>
+      <div class="sub" id="fanWhy"></div>
+      <div class="row">
+        <button disabled id="fanBtn" class="primary" onclick="cmd('FAN')">Đổi chế độ (AUTO → ON → OFF)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div><strong>Cửa Servo</strong><span id="doorM" class="tag">--</span> <span id="doorS" class="sub"></span></div>
+      <div class="sub">Sáng: mở • tối/gas/ẩm ≥72%: đóng (ưu tiên cả khi bấm Mở) • servo giữ góc</div>
+      <div class="row">
+        <button disabled class="primary" onclick="cmd('DOOR OPEN')">Mở cửa</button>
+        <button disabled class="primary" onclick="cmd('DOOR CLOSE')">Đóng cửa</button>
+        <button disabled onclick="cmd('DOOR AUTO')">Tự động</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <button disabled onclick="cmd('STATUS')">Cập nhật</button>
+      <button disabled class="danger" onclick="cmd('MUTE')">Im còi 10s</button>
+    </div>
+
+    <div class="card" style="margin-top:10px">
+      <div class="lbl">Cảnh báo • Cập nhật: <span id="upd">--:--:--</span></div>
+      <div class="sub" id="alerts">Chưa có cảnh báo.</div>
+    </div>
+
+    <div class="foot">
+      Web cập nhật mỗi giây • DHT11 đo mỗi 2,5 giây.<br>
+      Lưu ý: MQ-2 chỉ là mô hình trình diễn đồ án, không phải thiết bị an toàn nhà thật.
+    </div>
+  </div>
+
+  <script>
+    const setTag = (el, txt, man) => { el.textContent = txt; el.className = man ? 'tag man' : 'tag'; };
+    let pending = false;
+    let version = 0;
+    function render(d) {
+      const s = d.state || {};
+      const dot = document.getElementById('dot');
+      dot.className = d.bt_connected ? 'dot on' : 'dot';
+      document.getElementById('conn').textContent = d.bt_connected ? (d.mock ? 'MOCK' : d.port) : (d.last_error || 'Đang chờ STM32…');
+      for (const b of document.querySelectorAll('button')) {
+        b.disabled = pending || !d.bt_connected;
+      }
+      if (!d.bt_connected) {
+        document.getElementById('alarmBox').className = 'alarm';
+        for (const id of ['dht','ldr','mq2','mq2Raw','lightM','fanM','doorM','upd']) {
+          document.getElementById(id).textContent = '--';
+        }
+        for (const id of ['lightS','fanS','doorS','fanWhy','dhtRule']) document.getElementById(id).textContent = '';
+        for (const id of ['dhtErr','ldrErr']) document.getElementById(id).style.display = 'none';
+        document.getElementById('alerts').textContent = d.last_update ? 'Lần nhận dữ liệu cuối lúc ' + d.last_update : 'Chưa nhận được dữ liệu.';
+        return;
+      }
+
+      const ab = document.getElementById('alarmBox');
+      ab.className = s.alarm ? 'alarm show' : 'alarm';
+      if (s.alarm) {
+        document.getElementById('alarmMsg').textContent = s.msg || 'MQ-2 phát hiện khí/khói';
+        document.getElementById('alarmSub').textContent = (s.mute ? 'Tạm im còi' : 'Còi kêu') +
+          ' • LED nháy • ' + (s.fan ? 'Quạt bật' : 'Quạt tắt') + ' • Lệnh đóng cửa';
+      }
+
+      document.getElementById('dht').textContent = s.dht_err ? 'Chưa đọc được' :
+        (s.t ?? '--') + '°C / ' + (s.h ?? '--') + '%';
+      document.getElementById('dhtRule').textContent = s.fan_reason || d.mock
+        ? 'Quạt AUTO bật từ 30°C hoặc 72% độ ẩm. Dưới cả hai ngưỡng thì tắt khi không báo gas.'
+        : 'Bản cũ tắt quạt khi ≤28°C và ≤67% độ ẩm.';
+      document.getElementById('dhtErr').style.display = s.dht_err ? 'inline-block' : 'none';
+      document.getElementById('ldr').textContent = s.ldr ?? '----';
+      document.getElementById('ldrErr').style.display = s.ldr_err ? 'inline-block' : 'none';
+      document.getElementById('mq2').textContent = s.alarm ? 'CẢNH BÁO!' : (s.mq2 ? 'Đang kích...' : 'Bình thường');
+      document.getElementById('mq2Raw').textContent = 'AO ' + (s.mq2_ao ?? '----') + ' / 4095 • PA3 ' + (s.mq2_pa3 ?? '-') + ' • Báo khi ≥3000 trong 1 giây. Hết báo khi ≤2800 trong 3 giây.';
+
+      setTag(document.getElementById('lightM'), s.light_m || 'AUTO', s.light_m !== 'AUTO');
+      document.getElementById('lightS').textContent = s.light ? '• ĐANG BẬT' : '• ĐANG TẮT';
+      const fanReasons = {
+        MQ2: 'MQ-2 đang báo động. Quạt sẽ trở lại chế độ ' + s.fan_m + ' khi hết báo.',
+        TEMP: 'Nhiệt độ từ 30°C', HUM: 'Độ ẩm từ 72%', BOTH: 'Nhiệt độ và độ ẩm đều đạt ngưỡng',
+        NORMAL: 'Nhiệt độ và độ ẩm đều dưới ngưỡng', MANUAL: 'Điều khiển thủ công',
+        WAIT: 'Đang chờ DHT11', DHT_ERROR: s.t == null ? 'DHT11 chưa có số đo hợp lệ' : 'DHT11 lỗi. Quạt theo số đo hợp lệ gần nhất.'
+      };
+      document.getElementById('fanBtn').disabled = pending || !!s.alarm;
+      document.getElementById('fanWhy').textContent = fanReasons[s.fan_reason] ||
+        (s.dht_err ? 'DHT11 lỗi. Số đo hiện tại chưa xác định.' : '');
+      setTag(document.getElementById('fanM'), s.fan_reason === 'MQ2' ? 'MQ-2' : s.fan_m || 'AUTO', s.fan_m !== 'AUTO' || !!s.alarm);
+      document.getElementById('fanS').textContent = s.fan ? '• ĐANG BẬT' : '• ĐANG TẮT';
+      setTag(document.getElementById('doorM'), s.door_m || 'AUTO', s.door_m !== 'AUTO');
+      const dm = { CLOSED:'ĐÓNG', OPENING:'ĐANG MỞ', OPEN:'MỞ', CLOSING:'ĐANG ĐÓNG' };
+      document.getElementById('doorS').textContent = '• ' + (dm[s.door] || s.door) + ' (' + (s.deg ?? 0) + '°)';
+
+      document.getElementById('upd').textContent = d.last_update || '--:--:--';
+      document.getElementById('alerts').textContent = (d.alerts && d.alerts.length) ? d.alerts.join('\n') : 'Chưa có cảnh báo.';
+    }
+    async function request(url, options, timeout) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeout);
+      try {
+        const r = await fetch(url, {...options, cache:'no-store', signal:controller.signal});
+        return await r.json();
+      } finally { clearTimeout(timer); }
+    }
+    async function poll() {
+      if (pending) return;
+      const id = ++version;
+      try {
+        const data = await request('/api/status', {}, 3000);
+        if (version === id) render(data);
+      } catch {
+        if (version === id) render({last_error:'Mất kết nối web'});
+      }
+    }
+    async function cmd(c) {
+      if (pending) return;
+      pending = true;
+      ++version;
+      document.querySelectorAll('button').forEach(b => b.disabled = true);
+      const note = document.getElementById('notice');
+      note.textContent = 'Đang chờ STM32…';
+      let data;
+      try {
+        data = await request('/api/cmd', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({cmd:c}) }, 8500);
+        note.textContent = data.ok ? '' : data.cmd_msg;
+      } catch {
+        data = {last_error:'Mất kết nối web'};
+        note.textContent = 'Chưa xác nhận được lệnh. Kiểm tra trạng thái trước khi bấm lại.';
+      } finally {
+        pending = false;
+        render(data);
+      }
+    }
+    poll();
+    setInterval(poll, 1000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-16T13:47:21+0700",
+    "kicad_version": "9.0.6",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/70ee54ee-2360-4ba9-8ea4-8f8d6b785992",
+            "violations": []
+        }
+    ],
+    "source": "Asteroid_SmartHome_V4.kicad_sch"
+}
