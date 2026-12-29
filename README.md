@@ -1,5 +1,7 @@
 # STM32F103C8T6 Bare-Metal Smart Home Controller
 
+[![CI](https://github.com/lytuannghi/stm32-smart-home-controller/actions/workflows/ci.yml/badge.svg)](https://github.com/lytuannghi/stm32-smart-home-controller/actions/workflows/ci.yml)
+
 A standalone bare-metal embedded controller built on the **STM32F103C8T6** (ARM Cortex-M3) with a custom 2-layer **KiCad 9.0.6** carrier PCB, Bluetooth SPP telemetry (`JDY-31`), and a local Python HTTP web dashboard.
 
 Designed, laid out, programmed, and verified by **Lý Tuấn Nghi** (`lytuannghi`).
@@ -54,11 +56,13 @@ stm32-smart-home-controller/
 
 ---
 
-## Hardware & Build Photos
+## Hardware, Schematic & Build Photos
 
 | PCB Top Render | PCB Bottom Render | Isometric View |
 | :---: | :---: | :---: |
-| ![PCB Top](hardware/photos/PCB_Top.png) | ![PCB Bottom](hardware/photos/PCB_Bottom.png) | ![PCB Isometric](hardware/photos/PCB_Isometric.png) |
+| ![PCB Top](hardware/photos/PCB_Top.jpg) | ![PCB Bottom](hardware/photos/PCB_Bottom.jpg) | ![PCB Isometric](hardware/photos/PCB_Isometric.jpg) |
+
+![KiCad 9.0.6 Schematic REV V4](hardware/photos/Schematic_REV_V4.png)
 
 Additional assembly and bench bring-up photographs are available under [`hardware/photos/`](hardware/photos/).
 

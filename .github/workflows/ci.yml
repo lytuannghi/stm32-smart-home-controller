@@ -1,0 +1,19 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run host C11 logic test harness (20 checks)
+        run: python3 verification/test_logic.py
+
+      - name: Syntax-check Python web bridge
+        run: python3 -m py_compile web_bridge/bridge_server.py
